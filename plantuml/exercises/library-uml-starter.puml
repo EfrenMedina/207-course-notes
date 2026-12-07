@@ -27,19 +27,89 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+' Borrowing is a capability only some items have, so it is an interface.
+' Reference-only items extend Item but do not realize Borrowable, so there is
+' no borrow() on them that would have to throw an exception.
+interface Borrowable {
+  + getLoanPeriodDays() : int
+  + isOnLoan() : boolean
+  + addHold(hold : Hold) : void
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+' Books and DVDs behave the same except for the loan period, which each
+' subclass reports (21 days for a Book, 7 for a DVD).
+class Book {
+  + getLoanPeriodDays() : int
+  + isOnLoan() : boolean
+  + addHold(hold : Hold) : void
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class DVD {
+  + getLoanPeriodDays() : int
+  + isOnLoan() : boolean
+  + addHold(hold : Hold) : void
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class ReferenceItem {
+}
 
-' TODO: add the arrows between all of your types.
+' Members and librarians are both people the library knows about.
+abstract class Person {
+  # name : String
+  + getName() : String
+}
+
+class Member {
+  - memberNumber : String
+  - lateFee : double
+  + getMemberNumber() : String
+  + borrow(item : Borrowable) : Loan
+  + placeHold(item : Borrowable) : Hold
+  + getLateFee() : double
+  + setLateFee(lateFee : double) : void
+}
+
+class Librarian {
+  + addItem(catalogue : Catalogue, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Catalogue {
+  - items : List<Item>
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+}
+
+' A Loan records that an item is currently out, so it can answer "is this item
+' on loan?" and hold the due date.
+class Loan {
+  - item : Borrowable
+  - member : Member
+  - dueDate : LocalDate
+  + getDueDate() : LocalDate
+}
+
+class Hold {
+  - item : Borrowable
+  - member : Member
+  + Hold(member : Member, item : Borrowable)
+}
+
+Item <|-- Book
+Item <|-- DVD
+Item <|-- ReferenceItem
+Borrowable <|.. Book
+Borrowable <|.. DVD
+
+Person <|-- Member
+Person <|-- Librarian
+
+Catalogue "1" o-- "*" Item : contains
+Member "1" --> "*" Loan : has
+Loan --> Borrowable : for
+Hold --> Member : placed by
+Hold --> Borrowable : on
+Librarian --> Catalogue : adds items to
+Librarian ..> Member : waives late fee of
 
 @enduml
